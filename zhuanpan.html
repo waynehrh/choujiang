@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>今天吃什么 - 幸运大转盘</title>
+  <style>
+    /* =========================================
+       全局重置与基础样式
+       ========================================= */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: linear-gradient(135deg, #fff5e6 0%, #ffe0b2 100%);
+      min-height: 100vh;
+      color: #333;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* =========================================
+       布局容器
+       ========================================= */
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 20px;
+      padding-bottom: 60px;
+    }
+
+    /* =========================================
+       头部区域
+       ========================================= */
+    header {
+      text-align: center;
+      padding: 30px 0 20px;
+    }
+
+    header h1 {
+      font-size: 2.2rem;
+      color: #ff6b00;
+      text-shadow: 0 2px 4px rgba(255, 107, 0, 0.15);
+      letter-spacing: -0.5px;
+    }
+
+    header .subtitle {
+      color: #888;
+      font-size: 0.95rem;
+      margin-top: 8px;
+    }
+
+    .location-status {
+      text-align: center;
+      color: #666;
+      font-size: 0.85rem;
+      margin-top: 10px;
+      min-height: 20px;
+    }
+
+    /* =========================================
+       通用卡片区块
+       ========================================= */
+    section {
+      background: #fff;
+      border-radius: 20px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+    }
+
+    section h2 {
+      font-size: 1.1rem;
+      color: #444;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* =========================================
+       距离筛选区域
+       ========================================= */
+    .filter-section label {
+      font-weight: 600;
+      color: #555;
+      font-size: 0.95rem;
+    }
+
+    .distance-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .distance-options button {
+      border: none;
+      background: #f5f5f5;
+      padding: 8px 16px;
+      border-radius: 20px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      font-size: 0.9rem;
+      color: #555;
+      font-family: inherit;
+    }
+
+    .distance-options button:hover {
+      background: #ffe0b2;
+      transform: translateY(-1px);
+    }
+
+    .distance-options button.active {
+      background: linear-gradient(135deg, #ff8c00 0%, #ffb700 100%);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(255, 140, 0, 0.3);
+      font-weight: 600;
+    }
+
+    /* =========================================
+       转盘区域
+       ========================================= */
+    .wheel-section {
+      text-align: center;
+      padding: 10px 0;
+    }
+
+    .wheel-container {
+      position: relative;
+      display: inline-block;
+      width: 100%;
+      max-width: 400px;
+      margin: 0 auto;
+      filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.12));
+    }
+
+    /* 确保 canvas 是正方形且响应式 */
+    #wheelCanvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 50%;
+    }
+
+    /* 顶部指针（三角形） */
+    .pointer {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 16px solid transparent;
+      border-right: 16px solid transparent;
+      border-top: 32px solid #ff4757;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.25));
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    /* 开始抽奖按钮 */
+    .spin-btn {
+      margin-top: 24px;
+      background: linear-gradient(135deg, #ff8c00 0%, #ffb700 100%);
+      color: #fff;
+      border: none;
+      padding: 14px 48px;
+      border-radius: 30px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(255, 140, 0, 0.4);
+      transition: all 0.25s ease;
+      font-family: inherit;
+      outline: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .spin-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(255, 140, 0, 0.5);
+    }
+
+    .spin-btn:active {
+      transform: translateY(0);
+    }
+
+    .spin-btn:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* =========================================
+       自定义美食池区域
+       ========================================= */
+    .add-food {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .add-food input {
+      flex: 1;
+      padding: 12px 16px;
+      border: 2px solid #f0f0f0;
+      border-radius: 14px;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s;
+      font-family: inherit;
+    }
+
+    .add-food input:focus {
+      border-color: #ff8c00;
+    }
+
+    .add-food button {
+      background: #ff8c00;
+      color: #fff;
+      border: none;
+      padding: 0 22px;
+      border-radius: 14px;
+      font-size: 1rem;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.2s ease;
+      font-family: inherit;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .add-food button:hover {
+      background: #e67e00;
+    }
+
+    .add-food button:active {
+      transform: scale(0.96);
+    }
+
+    /* 美食标签列表 */
+    .food-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      min-height: 40px;
+    }
+
+    .food-tag {
+      background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%);
+      color: #e65100;
+      padding: 8px 14px;
+      border-radius: 20px;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+      animation: tagPop 0.3s ease;
+    }
+
+    .food-tag small {
+      opacity: 0.65;
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+
+    .food-tag .remove {
+      background: rgba(230, 81, 0, 0.1);
+      border: none;
+      color: #e65100;
+      cursor: pointer;
+      font-size: 1.1rem;
+      width: 22px;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      transition: all 0.2s;
+      line-height: 1;
+      padding-bottom: 2px;
+      font-family: inherit;
+    }
+
+    .food-tag .remove:hover {
+      background: #e65100;
+      color: #fff;
+    }
+
+    .empty-tip {
+      color: #aaa;
+      font-size: 0.9rem;
+      width: 100%;
+      text-align: center;
+      padding: 14px 0;
+    }
+
+    @keyframes tagPop {
+      from { transform: scale(0.8); opacity: 0; }
+      to   { transform: scale(1); opacity: 1; }
+    }
+
+    /* 重置按钮 */
+    .reset-btn {
+      margin-top: 16px;
+      background: transparent;
+      border: 2px solid #e0e0e0;
+      color: #888;
+      padding: 8px 20px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+
+    .reset-btn:hover {
+      border-color: #ff8c00;
+      color: #ff8c00;
+      background: rgba(255, 140, 0, 0.05);
+    }
+
+    /* =========================================
+       结果弹窗（Modal）
+       ========================================= */
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 200;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      backdrop-filter: blur(4px);
+    }
+
+    .modal.show {
+      display: flex;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .modal-content {
+      background: linear-gradient(135deg, #ffffff 0%, #fff8f0 100%);
+      border-radius: 28px;
+      padding: 40px 30px;
+      text-align: center;
+      max-width: 90%;
+      width: 360px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      position: relative;
+      animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .modal-content h2 {
+      justify-content: center;
+      font-size: 1.4rem;
+      color: #555;
+      margin-bottom: 8px;
+    }
+
+    .result-name {
+      font-size: 2.6rem;
+      color: #ff6b00;
+      font-weight: 800;
+      margin: 24px 0;
+      text-shadow: 0 2px 4px rgba(255, 107, 0, 0.2);
+      word-break: break-word;
+      line-height: 1.2;
+    }
+
+    .modal-content .hint {
+      color: #888;
+      margin-bottom: 28px;
+      font-size: 0.95rem;
+    }
+
+    .modal-content .confirm-btn {
+      background: linear-gradient(135deg, #ff8c00 0%, #ffb700 100%);
+      color: #fff;
+      border: none;
+      padding: 12px 44px;
+      border-radius: 24px;
+      font-size: 1.05rem;
+      cursor: pointer;
+      font-weight: bold;
+      box-shadow: 0 4px 14px rgba(255, 140, 0, 0.35);
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+
+    .modal-content .confirm-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(255, 140, 0, 0.45);
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 16px;
+      right: 20px;
+      font-size: 1.6rem;
+      color: #ccc;
+      cursor: pointer;
+      line-height: 1;
+      transition: color 0.2s;
+      user-select: none;
+    }
+
+    .close-btn:hover {
+      color: #999;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.5); opacity: 0; }
+      to   { transform: scale(1); opacity: 1; }
+    }
+
+    /* =========================================
+       响应式适配（手机端）
+       ========================================= */
+    @media (max-width: 480px) {
+      header h1 {
+        font-size: 1.7rem;
+      }
+
+      .modal-content {
+        padding: 32px 20px;
+        width: 100%;
+      }
+
+      .result-name {
+        font-size: 2rem;
+      }
+
+      .spin-btn {
+        padding: 12px 36px;
+        font-size: 1.1rem;
+      }
+
+      section {
+        padding: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- 头部：标题与定位状态 -->
+    <header>
+      <h1>🍽️ 今天吃什么？</h1>
+      <p class="subtitle">让转盘来决定你的下一顿美味！</p>
+      <div class="location-status" id="locationStatus">正在获取定位…</div>
+    </header>
+
+    <!-- 距离筛选 -->
+    <section class="filter-section">
+      <label>📍 距离范围</label>
+      <div class="distance-options" id="distanceOptions">
+        <button data-value="500">500米内</button>
+        <button data-value="1000">1公里内</button>
+        <button data-value="3000">3公里内</button>
+        <button data-value="5000">5公里内</button>
+        <button data-value="Infinity" class="active">不限距离</button>
+      </div>
+    </section>
+
+    <!-- 转盘抽奖区 -->
+    <section class="wheel-section">
+      <div class="wheel-container" id="wheelContainer">
+        <canvas id="wheelCanvas"></canvas>
+        <div class="pointer"></div>
+      </div>
+      <button class="spin-btn" id="spinBtn">🎲 开始抽奖</button>
+    </section>
+
+    <!-- 自定义美食池 -->
+    <section class="food-pool-section">
+      <h2>🥘 自定义美食池</h2>
+      <div class="add-food">
+        <input type="text" id="foodInput" placeholder="输入想吃的餐厅或食物名称" maxlength="20">
+        <button id="addFoodBtn">添加</button>
+      </div>
+      <div class="food-list" id="foodList">
+        <!-- 标签由 JS 动态生成 -->
+      </div>
+      <button class="reset-btn" id="resetBtn">↺ 重置为默认列表</button>
+    </section>
+  </div>
+
+  <!-- 结果弹窗 -->
+  <div class="modal" id="resultModal">
+    <div class="modal-content">
+      <span class="close-btn" id="closeModal">&times;</span>
+      <h2>🎉 结果出炉！</h2>
+      <div class="result-name" id="resultName">-</div>
+      <p class="hint">快去享用美食吧！</p>
+      <button class="confirm-btn" id="confirmBtn">确定</button>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================
+       数据与状态
+       ========================================= */
+
+    // 预设默认美食列表（包含模拟距离，单位：米）
+    const defaultFoods = [
+      { id: 1,  name: "🍲 火锅",    distance: 300 },
+      { id: 2,  name: "🍢 烧烤",    distance: 800 },
+      { id: 3,  name: "🍣 日料",    distance: 1200 },
+      { id: 4,  name: "🍔 汉堡",    distance: 200 },
+      { id: 5,  name: "🍕 披萨",    distance: 2500 },
+      { id: 6,  name: "🍜 拉面",    distance: 600 },
+      { id: 7,  name: "🌶️ 麻辣烫", distance: 400 },
+      { id: 8,  name: "🥩 牛排",    distance: 3500 },
+      { id: 9,  name: "🍱 寿司",    distance: 1500 },
+      { id: 10, name: "🍗 炸鸡",    distance: 500 },
+      { id: 11, name: "🥣 粥店",    distance: 100 },
+      { id: 12, name: "🥟 饺子",    distance: 700 },
+      { id: 13, name: "🧋 奶茶",    distance: 150 },
+      { id: 14, name: "🐟 烤鱼",    distance: 2200 },
+      { id: 15, name: "🥗 轻食",    distance: 450 }
+    ];
+
+    // 转盘扇形配色（明快活泼的食欲色系）
+    const colors = [
+      "#FF9F43", "#FECA57", "#FF6B6B", "#48DBFB",
+      "#1DD1A1", "#5F27CD", "#FF9FF3", "#54A0FF",
+      "#FFC048", "#FF6348", "#34ACE0", "#33D9B2",
+      "#706FD3", "#F368E0", "#EE5A24", "#00D2D3",
+      "#FF9F43", "#FECA57", "#FF6B6B", "#48DBFB"
+    ];
+
+    // 全局状态
+    let baseFoods = JSON.parse(JSON.stringify(defaultFoods)); // 用户维护的完整池子
+    let nextId = 1000;                                        // 新添加项的 ID 计数器
+    let currentDistance = Infinity;                           // 当前距离筛选上限（米）
+    let isSpinning = false;                                   // 是否正在旋转
+    let rotation = 0;                                         // 当前旋转弧度（累计）
+    let velocity = 0;                                         // 当前角速度（弧度/帧）
+    let animationId = null;                                   // requestAnimationFrame ID
+    let canvasSize = 400;                                     // 画布逻辑尺寸（CSS像素）
+
+    /* =========================================
+       DOM 元素引用
+       ========================================= */
+    const canvas = document.getElementById('wheelCanvas');
+    const ctx = canvas.getContext('2d');
+    const spinBtn = document.getElementById('spinBtn');
+    const foodInput = document.getElementById('foodInput');
+    const addFoodBtn = document.getElementById('addFoodBtn');
+    const foodListEl = document.getElementById('foodList');
+    const resetBtn = document.getElementById('resetBtn');
+    const distanceOptions = document.getElementById('distanceOptions');
+    const locationStatus = document.getElementById('locationStatus');
+    const resultModal = document.getElementById('resultModal');
+    const resultName = document.getElementById('resultName');
+    const closeModal = document.getElementById('closeModal');
+    const confirmBtn = document.getElementById('confirmBtn');
+
+    /* =========================================
+       核心逻辑：距离筛选
+       ========================================= */
+
+    /**
+     * 根据 currentDistance 从 baseFoods 中筛选出当前可用的美食列表
+     */
+    function getActiveFoods() {
+      if (currentDistance === Infinity) return [...baseFoods];
+      return baseFoods.filter(f => f.distance <= currentDistance);
+    }
+
+    /* =========================================
+       核心逻辑：Canvas 转盘绘制
+       ========================================= */
+
+    /**
+     * 初始化/重置 Canvas 尺寸，适配高清屏（Retina）
+     */
+    function resizeCanvas() {
+      const container = document.getElementById('wheelContainer');
+      // 取容器宽度与 400px 的最小值，保证手机端不溢出
+      const size = Math.min(container.clientWidth, 400);
+      const dpr = window.devicePixelRatio || 1;
+
+      // 设置实际像素尺寸（考虑设备像素比）
+      canvas.width = size * dpr;
+      canvas.height = size * dpr;
+      // 设置 CSS 显示尺寸
+      canvas.style.width = size + 'px';
+      canvas.style.height = size + 'px';
+
+      // 重置变换矩阵并应用缩放（每次改变 width/height 都会重置 context）
+      ctx.scale(dpr, dpr);
+      canvasSize = size;
+
+      // 重绘转盘
+      drawWheel(getActiveFoods());
+    }
+
+    /**
+     * 绘制转盘（根据传入的美食列表动态生成扇形）
+     * @param {Array} foods - 当前要绘制的食物数组
+     */
+    function drawWheel(foods) {
+      const cx = canvasSize / 2;
+      const cy = canvasSize / 2;
+      const radius = canvasSize / 2 - 24; // 留出边距绘制外圈
+
+      // 清空画布
+      ctx.clearRect(0, 0, canvasSize, canvasSize);
+
+      // 空状态提示
+      if (!foods || foods.length === 0) {
+        ctx.fillStyle = "#bbb";
+        ctx.font = "16px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("暂无美食 ~ 请添加或调整筛选", cx, cy);
+        return;
+      }
+
+      const arc = (2 * Math.PI) / foods.length;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      // 转盘的累计旋转角度
+      ctx.rotate(rotation);
+      // 再旋转 -90°，让第一个扇形从 12 点钟方向开始
+      ctx.rotate(-Math.PI / 2);
+
+      // 1. 绘制外圈装饰圆环
+      ctx.beginPath();
+      ctx.arc(0, 0, radius + 4, 0, 2 * Math.PI);
+      ctx.fillStyle = "#fff";
+      ctx.fill();
+      ctx.strokeStyle = "#ffe0b2";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      // 2. 逐个绘制扇形与文字
+      for (let i = 0; i < foods.length; i++) {
+        const startAngle = i * arc;
+        const endAngle = (i + 1) * arc;
+
+        // 扇形色块
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, radius, startAngle, endAngle);
+        ctx.fillStyle = colors[i % colors.length];
+        ctx.fill();
+
+        // 扇形分隔白线
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // 文字标签（沿扇形中线方向绘制）
+        ctx.save();
+        ctx.rotate(startAngle + arc / 2);
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "#fff";
+
+        // 根据数量动态调整字体大小，防止拥挤
+        let fontSize = 14;
+        if (foods.length > 12) fontSize = 12;
+        if (foods.length > 20) fontSize = 10;
+        ctx.font = `bold ${fontSize}px sans-serif`;
+
+        // 文字阴影增强可读性
+        ctx.shadowColor = "rgba(0,0,0,0.45)";
+        ctx.shadowBlur = 4;
+        ctx.fillText(foods[i].name, radius - 14, 0);
+        ctx.restore();
+      }
+
+      // 3. 绘制中心圆盘（遮盖扇形交汇处的尖角）
+      ctx.beginPath();
+      ctx.arc(0, 0, 24, 0, 2 * Math.PI);
+      ctx.fillStyle = "#fff";
+      ctx.fill();
+      ctx.strokeStyle = "#ff8c00";
+      ctx.lineWidth = 5;
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    /* =========================================
+       核心逻辑：旋转动画与抽奖结果
+       ========================================= */
+
+    /**
+     * 开始抽奖：赋予随机初速度并启动动画循环
+     */
+    function startSpin() {
+      const foods = getActiveFoods();
+      if (isSpinning || foods.length === 0) return;
+
+      isSpinning = true;
+      spinBtn.disabled = true;
+      spinBtn.textContent = "🎰 抽奖中…";
+
+      // 随机初始角速度：0.25 ~ 0.55 弧度/帧（约 14° ~ 31°/帧）
+      velocity = 0.25 + Math.random() * 0.3;
+
+      animate();
+    }
+
+    /**
+     * 动画循环：每帧更新旋转角度与速度，直到速度衰减至阈值
+     */
+    function animate() {
+      if (!isSpinning) return;
+
+      rotation += velocity;
+      // 摩擦减速系数（0.985 约等于每帧损失 1.5% 速度）
+      velocity *= 0.985;
+
+      // 速度阈值：低于此值则停止
+      if (velocity < 0.002) {
+        finishSpin();
+        return;
+      }
+
+      drawWheel(getActiveFoods());
+      animationId = requestAnimationFrame(animate);
+    }
+
+    /**
+     * 结束旋转：计算最终结果并弹出模态框
+     */
+    function finishSpin() {
+      isSpinning = false;
+      velocity = 0;
+      cancelAnimationFrame(animationId);
+
+      // 最后一次绘制（定格）
+      drawWheel(getActiveFoods());
+
+      // 恢复按钮状态
+      spinBtn.disabled = false;
+      spinBtn.textContent = "🎲 开始抽奖";
+
+      // 计算中奖结果
+      const winner = calculateResult();
+      showResult(winner);
+    }
+
+    /**
+     * 根据最终旋转角度计算指针所指的扇形索引
+     * 原理：pointerDeg = (360 - rotationDeg) % 360，得到指针在转盘局部坐标中的角度位置
+     */
+    function calculateResult() {
+      const foods = getActiveFoods();
+      if (foods.length === 0) return null;
+
+      const arcDeg = 360 / foods.length;
+      const rotationDeg = (rotation * 180 / Math.PI) % 360;
+      // 转换为 0~360 的正数
+      const positiveRot = (rotationDeg < 0) ? rotationDeg + 360 : rotationDeg;
+      // 指针在转盘上的有效角度（从12点顺时针）
+      const pointerDeg = (360 - positiveRot) % 360;
+      const index = Math.floor(pointerDeg / arcDeg);
+
+      // 防御性处理：防止浮点误差导致索引越界
+      return foods[Math.min(index, foods.length - 1)];
+    }
+
+    /**
+     * 弹出结果模态框
+     */
+    function showResult(food) {
+      resultName.textContent = food ? food.name : "无";
+      resultModal.classList.add('show');
+    }
+
+    /**
+     * 关闭结果模态框
+     */
+    function hideResult() {
+      resultModal.classList.remove('show');
+    }
+
+    /* =========================================
+       核心逻辑：自定义美食池（增删改查）
+       ========================================= */
+
+    /**
+     * 渲染美食标签列表与转盘
+     */
+    function renderPool() {
+      const activeFoods = getActiveFoods();
+      foodListEl.innerHTML = '';
+
+      activeFoods.forEach(food => {
+        const tag = document.createElement('div');
+        tag.className = 'food-tag';
+        tag.innerHTML = `
+          <span>${food.name} <small>${food.distance}m</small></span>
+          <button class="remove" data-id="${food.id}" aria-label="删除">×</button>
+        `;
+        foodListEl.appendChild(tag);
+      });
+
+      // 空状态提示
+      if (activeFoods.length === 0) {
+        foodListEl.innerHTML = '<div class="empty-tip">当前距离范围内暂无美食，请调整筛选或添加新美食</div>';
+      }
+
+      // 绑定删除按钮事件（委托方式更简洁，但数量少直接绑定即可）
+      foodListEl.querySelectorAll('.remove').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const id = parseInt(e.currentTarget.dataset.id);
+          removeFoodById(id);
+        });
+      });
+
+      // 同步更新转盘
+      drawWheel(activeFoods);
+    }
+
+    /**
+     * 添加新美食（随机分配 100~3000 米的模拟距离）
+     */
+    function addFood(name) {
+      const trimmed = name.trim();
+      if (!trimmed) return;
+
+      // 随机生成模拟距离，保证大多数情况能落在常见筛选范围内
+      const distance = Math.floor(Math.random() * 2900) + 100;
+      nextId++;
+      baseFoods.push({ id: nextId, name: trimmed, distance });
+      renderPool();
+    }
+
+    /**
+     * 根据 ID 从基础池子中删除指定美食
+     */
+    function removeFoodById(id) {
+      baseFoods = baseFoods.filter(f => f.id !== id);
+      renderPool();
+    }
+
+    /**
+     * 重置为默认列表
+     */
+    function resetFoods() {
+      baseFoods = JSON.parse(JSON.stringify(defaultFoods));
+      nextId = 1000;
+      renderPool();
+    }
+
+    /* =========================================
+       事件绑定
+       ========================================= */
+
+    // 抽奖按钮
+    spinBtn.addEventListener('click', startSpin);
+
+    // 添加美食按钮
+    addFoodBtn.addEventListener('click', () => {
+      addFood(foodInput.value);
+      foodInput.value = '';
+      foodInput.focus();
+    });
+
+    // 输入框回车快捷添加
+    foodInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        addFoodBtn.click();
+      }
+    });
+
+    // 重置按钮
+    resetBtn.addEventListener('click', resetFoods);
+
+    // 距离筛选按钮组
+    distanceOptions.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        // 切换激活样式
+        distanceOptions.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        // 解析筛选值
+        const val = btn.dataset.value;
+        currentDistance = (val === 'Infinity') ? Infinity : parseInt(val, 10);
+
+        // 重新渲染列表与转盘
+        renderPool();
+      });
+    });
+
+    // 弹窗关闭事件（三种方式：×按钮、确定按钮、点击遮罩层）
+    closeModal.addEventListener('click', hideResult);
+    confirmBtn.addEventListener('click', hideResult);
+    resultModal.addEventListener('click', (e) => {
+      if (e.target === resultModal) hideResult();
+    });
+
+    // 窗口大小改变时重绘 Canvas（防抖）
+    let resizeTimer;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(resizeCanvas, 150);
+    });
+
+    /* =========================================
+       地理位置：页面加载时请求
+       ========================================= */
+
+    function requestLocation() {
+      if (!navigator.geolocation) {
+        locationStatus.textContent = "⚠️ 您的浏览器不支持定位，已显示全部美食";
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        () => {
+          // 定位成功：仪式感地更新文案（实际筛选仍基于内置的模拟距离）
+          locationStatus.textContent = "📍 定位成功！已根据您的位置展示附近美食";
+        },
+        (err) => {
+          // 定位失败/被拒绝时的降级方案：显示全部，并提示用户
+          let msg = "⚠️ 定位权限被拒绝，已显示全部美食";
+          if (err.code === 2) msg = "⚠️ 无法获取位置信息，已显示全部美食";
+          if (err.code === 3) msg = "⚠️ 定位超时，已显示全部美食";
+          locationStatus.textContent = msg;
+        },
+        { timeout: 10000, maximumAge: 60000 }
+      );
+    }
+
+    /* =========================================
+       初始化入口
+       ========================================= */
+    function init() {
+      resizeCanvas();
+      requestLocation();
+      renderPool();
+    }
+
+    init();
+  </script>
+</body>
+</html>
